@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cele ITSA</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cele ITSA"><meta name="theme-color" content="#16324f">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png">
+<style>body{margin:0;background:#16324f;color:#fff;font-family:-apple-system,Helvetica,Arial,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center}
+.b{width:min(360px,88vw);text-align:center}h1{font-size:20px;margin:0 0 6px}p{opacity:.8;font-size:14px;margin:0 0 18px}
+input{width:100%;box-sizing:border-box;font-size:20px;padding:12px;border-radius:10px;border:0;text-align:center;letter-spacing:.08em;text-transform:uppercase}
+button{margin-top:12px;width:100%;font-size:17px;padding:12px;border-radius:10px;border:0;background:#f5b942;color:#16324f;font-weight:600}#m{margin-top:12px;min-height:20px;color:#ffb4b4;font-size:14px}</style></head>
+<body><div class="b" id="b"><h1>Cele sprzedażowe ITSA</h1><p>Wpisz kod dostępu (tylko za pierwszym razem na tym urządzeniu).</p>
+<input id="c" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KOD"><button id="g">Otwórz</button><div id="m"></div></div>
+<script>
+(function(){
+var K='csm_code', m=document.getElementById('m');
+function b64(s){var r=atob(s),a=new Uint8Array(r.length);for(var i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a;}
+async function open(code){
+  m.style.color='#fff';m.textContent='Ładuję…';
+  var t=await (await fetch('app.enc?'+Date.now(),{cache:'no-store'})).text(); var raw=b64(t.trim());
+  var salt=raw.slice(0,16),iv=raw.slice(16,28),ct=raw.slice(28);
+  var km=await crypto.subtle.importKey('raw',new TextEncoder().encode(code.trim().toUpperCase()),'PBKDF2',false,['deriveKey']);
+  var key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:200000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+  var pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:iv},key,ct);
+  var html=new TextDecoder().decode(pt);
+  try{localStorage.setItem(K,code.trim().toUpperCase());}catch(e){}
+  document.open();document.write(html);document.close();
+}
+async function go(code,silent){try{await open(code);}catch(e){try{localStorage.removeItem(K);}catch(x){} m.style.color='#ffb4b4';m.textContent=silent?'':'Zły kod albo brak sieci.';if(silent){document.getElementById('b').style.visibility='visible';}}}
+document.getElementById('g').onclick=function(){go(document.getElementById('c').value,false);};
+document.getElementById('c').addEventListener('keydown',function(e){if(e.key==='Enter')go(this.value,false);});
+var saved=null;try{saved=localStorage.getItem(K);}catch(e){}
+if(saved){document.getElementById('b').style.visibility='hidden';go(saved,true);}
+})();
+</script></body></html>
