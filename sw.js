@@ -25,9 +25,12 @@ self.addEventListener('push', function (e) {
 });
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();
+  var tab = (e.notification.data && e.notification.data.tab) || '';
   e.waitUntil((async function () {
     var all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    for (var i = 0; i < all.length; i++) { if ('focus' in all[i]) return all[i].focus(); }
-    return self.clients.openWindow('./');
+    for (var i = 0; i < all.length; i++) {
+      if ('focus' in all[i]) { if (tab) all[i].postMessage({ tab: tab }); return all[i].focus(); }
+    }
+    return self.clients.openWindow(tab ? './?tab=' + encodeURIComponent(tab) : './');
   })());
 });
